@@ -108,7 +108,8 @@ def scale_for_cosine_sim(q, k, scale, eps):
     dtype = reduce(torch.promote_types, (q.dtype, k.dtype, scale.dtype, torch.float32))
     sum_sq_q = torch.sum(q.to(dtype)**2, dim=-1, keepdim=True)
     sum_sq_k = torch.sum(k.to(dtype)**2, dim=-1, keepdim=True)
-    sqrt_scale = torch.sqrt(scale.to(dtype))
+    # A learned scale can cross zero. Keep the square root and its gradient finite.
+    sqrt_scale = torch.sqrt(scale.to(dtype).abs().clamp_min(eps))
     scale_q = sqrt_scale * torch.rsqrt(sum_sq_q + eps)
     scale_k = sqrt_scale * torch.rsqrt(sum_sq_k + eps)
     return q * scale_q.to(q.dtype), k * scale_k.to(k.dtype)
